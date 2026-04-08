@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+  <body style="font-family: Arial, sans-serif; background:#020617; color:#e2e8f0; padding:24px;">
+    <div style="max-width:600px; margin:0 auto; background:#111827; border:1px solid #334155; border-radius:16px; padding:24px;">
+      <h1 style="margin:0 0 16px; color:#f8fafc;">{{ gym_name }} Membership Expiry Alert</h1>
+      <p>{{ member_name }}'s membership expires on {{ end_date }}.</p>
+      <p>
+        {% if recipient_type == "member" %}
+        Please renew within the next few days to avoid check-in blockage.
+        {% else %}
+        Owner reminder: follow up with this member before expiry.
+        {% endif %}
+      </p>
+    </div>
+  </body>
+</html>

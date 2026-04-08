@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+  <body style="font-family: Arial, sans-serif; background:#0f172a; color:#e2e8f0; padding:24px;">
+    <div style="max-width:600px; margin:0 auto; background:#111827; border:1px solid #334155; border-radius:16px; padding:24px;">
+      <h1 style="margin:0 0 16px; color:#f8fafc;">{{ gym_name }} Invoice</h1>
+      <p>Hello {{ member_name }},</p>
+      <p>Your membership invoice has been generated successfully.</p>
+      <ul>
+        <li>Amount: Rs. {{ amount }}</li>
+        <li>Date: {{ invoice_date }}</li>
+        <li>Details: {{ details }}</li>
+        <li>Membership valid till: {{ expiry_date }}</li>
+      </ul>
+      <p>Keep training strong.</p>
+    </div>
+  </body>
+</html>
