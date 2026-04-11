@@ -1,0 +1,77 @@
+import {
+  BarChart3,
+  CalendarCheck2,
+  FileText,
+  LayoutDashboard,
+  QrCode,
+  UserRoundCheck,
+  UserSquare2,
+  Users,
+  Wallet,
+} from "lucide-react";
+
+export const ownerNavItems = [
+  {
+    to: "/dashboard",
+    label: "Dashboard",
+    title: "Owner Dashboard",
+    subtitle: "Track gym health, revenue, churn, and attendance from one view.",
+    icon: LayoutDashboard,
+  },
+  {
+    to: "/members",
+    label: "Members",
+    title: "Members",
+    subtitle: "Create members, assign trainers, and manage the active member roster.",
+    icon: Users,
+  },
+  {
+    to: "/memberships",
+    label: "Memberships",
+    title: "Memberships",
+    subtitle: "Renew plans and monitor memberships that are expiring soon.",
+    icon: UserRoundCheck,
+  },
+  {
+    to: "/trainers",
+    label: "Trainers",
+    title: "Trainers",
+    subtitle: "Manage trainers and keep staff records organized.",
+    icon: UserSquare2,
+  },
+  {
+    to: "/attendance",
+    label: "Attendance",
+    title: "Attendance",
+    subtitle: "Review member and trainer attendance logs for the selected period.",
+    icon: CalendarCheck2,
+  },
+  {
+    to: "/trainer-analytics",
+    label: "Trainer Analytics",
+    title: "Trainer Analytics",
+    subtitle: "Compare trainer presence, total hours, and daily attendance sessions.",
+    icon: BarChart3,
+  },
+  {
+    to: "/qr-checkin",
+    label: "QR Check-In",
+    title: "QR Check-In",
+    subtitle: "Share the common QR entry point for secure attendance check-in.",
+    icon: QrCode,
+  },
+  {
+    to: "/finance",
+    label: "Finance",
+    title: "Finance",
+    subtitle: "Review revenue, record investments, and monitor cash movement.",
+    icon: Wallet,
+  },
+  {
+    to: "/reports",
+    label: "Reports",
+    title: "Reports",
+    subtitle: "View the monthly operating summary without leaving the owner area.",
+    icon: FileText,
+  },
+];

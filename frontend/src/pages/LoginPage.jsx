@@ -22,7 +22,7 @@ export default function LoginPage() {
     setError("");
     try {
       const user = await login({ role, identifier, password });
-      navigate(user.role === "owner" ? "/owner" : user.role === "trainer" ? "/trainer" : "/member");
+      navigate(user.role === "owner" ? "/dashboard" : user.role === "trainer" ? "/trainer" : "/member");
     } catch (err) {
       setError(err.response?.data?.detail || "Login failed");
     }
