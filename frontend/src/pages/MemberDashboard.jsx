@@ -3,6 +3,7 @@ import AppShell from "../components/AppShell";
 import Panel from "../components/Panel";
 import StatCard from "../components/StatCard";
 import api from "../api/client";
+import { getMembershipPlanLabel } from "../features/owner/membershipPlans";
 
 export default function MemberDashboard() {
   const [data, setData] = useState(null);
@@ -24,7 +25,7 @@ export default function MemberDashboard() {
     <AppShell title="Member Dashboard" subtitle="View your membership timeline, attendance history, and workout logs.">
       {error ? <p className="mb-4 text-sm text-rose-300">{error}</p> : null}
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard label="Plan" value={data?.membership?.plan ?? "-"} />
+        <StatCard label="Plan" value={data?.membership?.plan ? getMembershipPlanLabel(data.membership.plan) : "-"} />
         <StatCard label="Expiry Date" value={data?.membership?.end_date ?? "-"} accent="from-fuchsia-500/20 to-slate-700/10" />
         <StatCard label="Visits" value={data?.attendanceHistory?.length ?? 0} accent="from-sky-500/20 to-slate-700/10" />
       </div>

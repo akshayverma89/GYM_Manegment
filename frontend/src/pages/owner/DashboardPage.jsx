@@ -17,8 +17,9 @@ import api from "../../api/client";
 import Panel from "../../components/Panel";
 import StatCard from "../../components/StatCard";
 import OwnerFilterBar from "../../components/owner/OwnerFilterBar";
-import { FeedbackBanner } from "../../components/owner/OwnerPrimitives";
+import { ActionButton, FeedbackBanner, Input } from "../../components/owner/OwnerPrimitives";
 import { monthNames } from "../../features/owner/constants";
+import { getOwnerPhone, saveOwnerPhone } from "../../features/owner/invoiceMessaging";
 import { useOwnerPeriodFilters } from "../../hooks/useOwnerPeriodFilters";
 
 const churnColors = ["#f97316", "#334155"];
@@ -28,6 +29,9 @@ export default function DashboardPage() {
   const [dashboard, setDashboard] = useState(null);
   const [members, setMembers] = useState([]);
   const [error, setError] = useState("");
+  const [ownerPhone, setOwnerPhone] = useState(() => getOwnerPhone());
+  const [settingsStatus, setSettingsStatus] = useState("");
+  const [settingsError, setSettingsError] = useState("");
   const [churnMonthFilter, setChurnMonthFilter] = useState("default");
   const [churnYearFilter, setChurnYearFilter] = useState("default");
   const requestIdRef = useRef(0);
@@ -112,6 +116,20 @@ export default function DashboardPage() {
       value: churnMembers.filter((member) => new Date(`${member.end_date}T00:00:00`) < new Date()).length,
     },
   ];
+
+  const handleSaveOwnerPhone = (event) => {
+    event.preventDefault();
+    setSettingsStatus("");
+    setSettingsError("");
+
+    if (!ownerPhone.trim()) {
+      setSettingsError("Please enter the owner phone number before saving.");
+      return;
+    }
+
+    saveOwnerPhone(ownerPhone);
+    setSettingsStatus("Owner phone number saved for invoice sharing.");
+  };
 
   return (
     <>
@@ -213,6 +231,28 @@ export default function DashboardPage() {
             </div>
           </Panel>
         </div>
+
+        <Panel title="Invoice Messaging Settings">
+          <div className="space-y-4">
+            <p className="text-sm text-slate-400">
+              Save the owner phone number here so invoice messages can open in WhatsApp or SMS after member creation and renewal.
+            </p>
+            {settingsStatus ? <FeedbackBanner>{settingsStatus}</FeedbackBanner> : null}
+            {settingsError ? <FeedbackBanner tone="error">{settingsError}</FeedbackBanner> : null}
+            <form className="grid gap-4 md:grid-cols-[1fr_auto]" onSubmit={handleSaveOwnerPhone}>
+              <Input
+                label="Owner Phone Number"
+                value={ownerPhone}
+                onChange={(event) => setOwnerPhone(event.target.value)}
+                placeholder="Enter owner phone number"
+                required
+              />
+              <div className="md:self-end">
+                <ActionButton type="submit">Save Number</ActionButton>
+              </div>
+            </form>
+          </div>
+        </Panel>
       </div>
     </>
   );

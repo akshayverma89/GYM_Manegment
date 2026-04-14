@@ -1,26 +1,17 @@
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.models.member import MembershipPlan
 from app.schemas.user import UserRead
 
-PLAN_PRICES = {
-    MembershipPlan.monthly: 500.0,
-    MembershipPlan.annual: 5500.0,
-}
-
 
 class MemberBase(BaseModel):
     plan: MembershipPlan
+    plan_price: float = Field(gt=0)
     start_date: date
     end_date: date
     trainer_id: int | None = None
-
-    @computed_field  # type: ignore[prop-decorator]
-    @property
-    def plan_price(self) -> float:
-        return PLAN_PRICES[self.plan]
 
 
 class MemberCreate(MemberBase):

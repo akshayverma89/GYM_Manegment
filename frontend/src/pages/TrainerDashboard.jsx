@@ -4,6 +4,7 @@ import Panel from "../components/Panel";
 import StatCard from "../components/StatCard";
 import api from "../api/client";
 import { useAuth } from "../providers/AuthProvider";
+import { getMembershipPlanLabel } from "../features/owner/membershipPlans";
 
 export default function TrainerDashboard() {
   const { user } = useAuth();
@@ -40,7 +41,7 @@ export default function TrainerDashboard() {
                     <p className="text-sm text-slate-400">{member.phone}</p>
                   </div>
                   <div className="text-right text-sm text-slate-300">
-                    <p className="capitalize">{member.plan}</p>
+                    <p>{getMembershipPlanLabel(member.plan)}</p>
                     <p>Ends {member.end_date}</p>
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import api from "../../api/client";
 import Panel from "../../components/Panel";
+import InvoiceShareActions from "../../components/owner/InvoiceShareActions";
 import {
   ActionButton,
   EmptyState,
@@ -9,6 +10,7 @@ import {
   ScrollableSection,
   Select,
 } from "../../components/owner/OwnerPrimitives";
+import { calculateMembershipEndDate, getMembershipPlanLabel, membershipPlanOptions } from "../../features/owner/membershipPlans";
 
 const initialMemberForm = {
   name: "",
@@ -16,6 +18,7 @@ const initialMemberForm = {
   email: "",
   password: "",
   plan: "monthly",
+  plan_price: "",
   start_date: "",
   end_date: "",
   trainer_id: "",
@@ -28,6 +31,7 @@ export default function MembersPage() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const [latestInvoiceMember, setLatestInvoiceMember] = useState(null);
   const requestIdRef = useRef(0);
 
   const loadData = async () => {
@@ -70,13 +74,15 @@ export default function MembersPage() {
     setBusy(key);
     setError("");
     setStatus("");
+    setLatestInvoiceMember(null);
 
     try {
-      await request();
+      const response = await request();
       await loadData();
       if (onSuccess) {
-        onSuccess();
+        onSuccess(response?.data);
       }
+      return response;
     } catch (err) {
       setError(err.response?.data?.detail || "Request failed");
     } finally {
@@ -92,13 +98,32 @@ export default function MembersPage() {
       () =>
         api.post("/members", {
           ...memberForm,
+          plan_price: Number(memberForm.plan_price),
           trainer_id: memberForm.trainer_id ? Number(memberForm.trainer_id) : null,
         }),
-      () => {
+      (member) => {
         setMemberForm(initialMemberForm);
+        setLatestInvoiceMember(member);
         setStatus("Member created and invoice triggered.");
       }
     );
+  };
+
+  const updatePlan = (plan) => {
+    const nextEndDate = calculateMembershipEndDate(plan, memberForm.start_date);
+    setMemberForm({
+      ...memberForm,
+      plan,
+      end_date: nextEndDate || memberForm.end_date,
+    });
+  };
+
+  const updateStartDate = (startDate) => {
+    setMemberForm({
+      ...memberForm,
+      start_date: startDate,
+      end_date: calculateMembershipEndDate(memberForm.plan, startDate),
+    });
   };
 
   const handleDeleteMember = async (memberId) => {
@@ -115,6 +140,7 @@ export default function MembersPage() {
     <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
       <div className="space-y-4">
         {status ? <FeedbackBanner>{status}</FeedbackBanner> : null}
+        {status && latestInvoiceMember ? <InvoiceShareActions member={latestInvoiceMember} /> : null}
         {error ? <FeedbackBanner tone="error">{error}</FeedbackBanner> : null}
 
         <Panel title="Add Member">
@@ -123,10 +149,22 @@ export default function MembersPage() {
             <Input label="Phone" value={memberForm.phone} onChange={(event) => setMemberForm({ ...memberForm, phone: event.target.value })} required />
             <Input label="Email" type="email" value={memberForm.email} onChange={(event) => setMemberForm({ ...memberForm, email: event.target.value })} required />
             <Input label="Password" type="password" value={memberForm.password} onChange={(event) => setMemberForm({ ...memberForm, password: event.target.value })} required />
-            <Select label="Plan" value={memberForm.plan} onChange={(event) => setMemberForm({ ...memberForm, plan: event.target.value })}>
-              <option value="monthly">Monthly (Rs. 500)</option>
-              <option value="annual">Annual (Rs. 5500)</option>
+            <Select label="Plan" value={memberForm.plan} onChange={(event) => updatePlan(event.target.value)}>
+              {membershipPlanOptions.map((plan) => (
+                <option key={plan.value} value={plan.value}>
+                  {plan.label}
+                </option>
+              ))}
             </Select>
+            <Input
+              label="Amount (₹)"
+              type="number"
+              min="1"
+              step="0.01"
+              value={memberForm.plan_price}
+              onChange={(event) => setMemberForm({ ...memberForm, plan_price: event.target.value })}
+              required
+            />
             <Select label="Assign Trainer" value={memberForm.trainer_id} onChange={(event) => setMemberForm({ ...memberForm, trainer_id: event.target.value })}>
               <option value="">No trainer</option>
               {trainerOptions.map((trainer) => (
@@ -135,8 +173,8 @@ export default function MembersPage() {
                 </option>
               ))}
             </Select>
-            <Input label="Start Date" type="date" value={memberForm.start_date} onChange={(event) => setMemberForm({ ...memberForm, start_date: event.target.value })} required />
-            <Input label="End Date" type="date" value={memberForm.end_date} onChange={(event) => setMemberForm({ ...memberForm, end_date: event.target.value })} required />
+            <Input label="Start Date" type="date" value={memberForm.start_date} onChange={(event) => updateStartDate(event.target.value)} required />
+            <Input label="End Date (Auto / Editable)" type="date" value={memberForm.end_date} onChange={(event) => setMemberForm({ ...memberForm, end_date: event.target.value })} required />
             <div className="md:col-span-2">
               <ActionButton type="submit" disabled={busy === "member"}>
                 {busy === "member" ? "Adding member..." : "Create Member"}
@@ -160,7 +198,7 @@ export default function MembersPage() {
                       <p>
                         {member.user.phone} | {member.user.email}
                       </p>
-                      <p className="mt-1 capitalize">Plan: {member.plan}</p>
+                      <p className="mt-1">Plan: {getMembershipPlanLabel(member.plan)}</p>
                     </div>
                     <div className="flex flex-col items-end gap-2">
                       <p>Ends {member.end_date}</p>

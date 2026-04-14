@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import api from "../../api/client";
 import Panel from "../../components/Panel";
+import InvoiceShareActions from "../../components/owner/InvoiceShareActions";
 import {
   ActionButton,
   FeedbackBanner,
@@ -8,10 +9,12 @@ import {
   ScrollableSection,
   Select,
 } from "../../components/owner/OwnerPrimitives";
+import { calculateMembershipEndDate, membershipPlanOptions } from "../../features/owner/membershipPlans";
 
 const initialRenewForm = {
   phone: "",
   plan: "monthly",
+  plan_price: "",
   start_date: "",
   end_date: "",
   trainer_id: "",
@@ -24,6 +27,7 @@ export default function MembershipsPage() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const [latestInvoiceMember, setLatestInvoiceMember] = useState(null);
   const requestIdRef = useRef(0);
 
   const loadData = async () => {
@@ -69,13 +73,15 @@ export default function MembershipsPage() {
     setBusy(key);
     setError("");
     setStatus("");
+    setLatestInvoiceMember(null);
 
     try {
-      await request();
+      const response = await request();
       await loadData();
       if (onSuccess) {
-        onSuccess();
+        onSuccess(response?.data);
       }
+      return response;
     } catch (err) {
       setError(err.response?.data?.detail || "Request failed");
     } finally {
@@ -91,30 +97,62 @@ export default function MembershipsPage() {
       () =>
         api.post("/members/renew", {
           ...renewForm,
+          plan_price: Number(renewForm.plan_price),
           trainer_id: renewForm.trainer_id ? Number(renewForm.trainer_id) : null,
         }),
-      () => {
+      (member) => {
         setRenewForm(initialRenewForm);
+        setLatestInvoiceMember(member);
         setStatus("Membership renewed and invoice triggered.");
       }
     );
+  };
+
+  const updatePlan = (plan) => {
+    const nextEndDate = calculateMembershipEndDate(plan, renewForm.start_date);
+    setRenewForm({
+      ...renewForm,
+      plan,
+      end_date: nextEndDate || renewForm.end_date,
+    });
+  };
+
+  const updateStartDate = (startDate) => {
+    setRenewForm({
+      ...renewForm,
+      start_date: startDate,
+      end_date: calculateMembershipEndDate(renewForm.plan, startDate),
+    });
   };
 
   return (
     <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
       <div className="space-y-4">
         {status ? <FeedbackBanner>{status}</FeedbackBanner> : null}
+        {status && latestInvoiceMember ? <InvoiceShareActions member={latestInvoiceMember} /> : null}
         {error ? <FeedbackBanner tone="error">{error}</FeedbackBanner> : null}
 
         <Panel title="Renew Membership">
           <form className="grid gap-4 md:grid-cols-2" onSubmit={handleRenewMember}>
             <Input label="Member Phone" value={renewForm.phone} onChange={(event) => setRenewForm({ ...renewForm, phone: event.target.value })} required />
-            <Select label="Plan" value={renewForm.plan} onChange={(event) => setRenewForm({ ...renewForm, plan: event.target.value })}>
-              <option value="monthly">Monthly (Rs. 500)</option>
-              <option value="annual">Annual (Rs. 5500)</option>
+            <Select label="Plan" value={renewForm.plan} onChange={(event) => updatePlan(event.target.value)}>
+              {membershipPlanOptions.map((plan) => (
+                <option key={plan.value} value={plan.value}>
+                  {plan.label}
+                </option>
+              ))}
             </Select>
-            <Input label="Start Date" type="date" value={renewForm.start_date} onChange={(event) => setRenewForm({ ...renewForm, start_date: event.target.value })} required />
-            <Input label="End Date" type="date" value={renewForm.end_date} onChange={(event) => setRenewForm({ ...renewForm, end_date: event.target.value })} required />
+            <Input
+              label="Amount (₹)"
+              type="number"
+              min="1"
+              step="0.01"
+              value={renewForm.plan_price}
+              onChange={(event) => setRenewForm({ ...renewForm, plan_price: event.target.value })}
+              required
+            />
+            <Input label="Start Date" type="date" value={renewForm.start_date} onChange={(event) => updateStartDate(event.target.value)} required />
+            <Input label="End Date (Auto / Editable)" type="date" value={renewForm.end_date} onChange={(event) => setRenewForm({ ...renewForm, end_date: event.target.value })} required />
             <Select label="Assign Trainer" value={renewForm.trainer_id} onChange={(event) => setRenewForm({ ...renewForm, trainer_id: event.target.value })}>
               <option value="">Keep current trainer</option>
               {trainerOptions.map((trainer) => (

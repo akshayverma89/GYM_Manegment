@@ -16,6 +16,10 @@ from app.services.user_management import user_management_service
 router = APIRouter()
 
 
+def _plan_label(plan) -> str:
+    return plan.value.replace("_", " ").title()
+
+
 @router.get("/", response_model=list[MemberSummary])
 def list_members(
     search: str | None = Query(default=None),
@@ -49,7 +53,7 @@ def create_member(
         db=db,
         member=member,
         amount=payload.plan_price,
-        details=f"{payload.plan.value.title()} membership created by {owner.name}",
+        details=f"{_plan_label(payload.plan)} membership created by {owner.name}",
     )
     invoice_service.send_invoice_email(member=member, invoice=invoice)
     return MemberRead.model_validate(member)
@@ -99,7 +103,7 @@ def renew_membership(
         db=db,
         member=member,
         amount=payload.plan_price,
-        details=f"{payload.plan.value.title()} membership renewed by {owner.name}",
+        details=f"{_plan_label(payload.plan)} membership renewed by {owner.name}",
     )
     invoice_service.send_invoice_email(member=member, invoice=invoice)
     return MemberRead.model_validate(member)

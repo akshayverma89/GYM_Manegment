@@ -9,6 +9,7 @@ from app.db.session import Base
 
 class MembershipPlan(str, enum.Enum):
     monthly = "monthly"
+    three_months = "three_months"
     annual = "annual"
 
 
